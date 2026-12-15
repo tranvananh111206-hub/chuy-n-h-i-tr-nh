@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trò chơi: Hiện tượng Vật lí hay Hóa học?</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;padding:20px;color:#fff}
+.container{max-width:900px;margin:0 auto}
+h1{text-align:center;font-size:1.8em;margin-bottom:5px;text-shadow:2px 2px 4px rgba(0,0,0,.3)}
+.subtitle{text-align:center;font-size:1em;opacity:.9;margin-bottom:20px}
+.score-bar{display:flex;justify-content:center;gap:30px;margin-bottom:20px;flex-wrap:wrap}
+.score-item{background:rgba(255,255,255,.2);backdrop-filter:blur(10px);padding:8px 20px;border-radius:30px;font-weight:600;font-size:.95em}
+.score-item span{font-size:1.2em}
+.game-area{display:flex;gap:20px;margin-bottom:20px;flex-wrap:wrap;justify-content:center}
+.drop-zone{flex:1;min-width:280px;min-height:200px;border:3px dashed rgba(255,255,255,.5);border-radius:16px;padding:15px;transition:all .3s;background:rgba(255,255,255,.08)}
+.drop-zone.vat-li{border-color:#fbbf24}
+.drop-zone.hoa-hoc{border-color:#34d399}
+.drop-zone.drag-over{background:rgba(255,255,255,.2);transform:scale(1.02);border-style:solid}
+.drop-zone h2{text-align:center;margin-bottom:10px;font-size:1.3em;padding:8px;border-radius:10px}
+.drop-zone.vat-li h2{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.drop-zone.hoa-hoc h2{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.drop-zone .items{min-height:120px;display:flex;flex-direction:column;gap:8px}
+.card-pool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:20px}
+.card{padding:12px 18px;border-radius:12px;cursor:grab;font-weight:500;font-size:.95em;transition:all .3s;user-select:none;box-shadow:0 4px 15px rgba(0,0,0,.2);position:relative;max-width:280px}
+.card:active{cursor:grabbing;transform:scale(1.05)}
+.card:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.card.correct{animation:correctPulse .6s}
+.card.wrong{animation:wrongShake .5s}
+.card.placed{cursor:default;opacity:.9}
+.card.placed:hover{transform:none}
+@keyframes correctPulse{0%{transform:scale(1)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes wrongShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.colors{--c1:#ff6b6b;--c2:#feca57;--c3:#48dbfb;--c4:#ff9ff3;--c5:#54a0ff;--c6:#5f27cd;--c7:#01a3a4;--c8:#f368e0;--c9:#ff6348;--c10:#7bed9f}
+.card:nth-child(1){background:var(--c1)}
+.card:nth-child(2){background:var(--c2);color:#333}
+.card:nth-child(3){background:var(--c3);color:#333}
+.card:nth-child(4){background:var(--c4);color:#333}
+.card:nth-child(5){background:var(--c5)}
+.card:nth-child(6){background:var(--c6)}
+.card:nth-child(7){background:var(--c7)}
+.card:nth-child(8){background:var(--c8)}
+.card:nth-child(9){background:var(--c9)}
+.card:nth-child(10){background:var(--c10);color:#333}
+.feedback{text-align:center;padding:15px;border-radius:12px;margin-bottom:15px;font-size:1.1em;font-weight:600;display:none}
+.feedback.show{display:block;animation:fadeIn .3s}
+.feedback.correct-fb{background:linear-gradient(135deg,#10b981,#059669)}
+.feedback.wrong-fb{background:linear-gradient(135deg,#ef4444,#dc2626)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+.btn{display:block;margin:20px auto;padding:12px 40px;border:none;border-radius:30px;font-size:1.1em;font-weight:700;cursor:pointer;transition:all .3s;color:#fff}
+.btn-restart{background:linear-gradient(135deg,#667eea,#764ba2);box-shadow:0 4px 15px rgba(102,126,234,.4)}
+.btn-restart:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(102,126,234,.6)}
+.btn-check{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 4px 15px rgba(245,158,11,.4)}
+.btn-check:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(245,158,11,.6)}
+.result-box{text-align:center;background:rgba(255,255,255,.15);backdrop-filter:blur(10px);border-radius:16px;padding:25px;margin-top:20px;display:none}
+.result-box h2{font-size:2em;margin-bottom:10px}
+.result-box .stars{font-size:2.5em;margin:10px 0}
+.result-box p{font-size:1.1em;margin:5px 0}
+.explanation{font-size:.85em;opacity:.8;margin-top:4px;font-style:italic}
+.progress-bar{width:100%;height:8px;background:rgba(255,255,255,.2);border-radius:4px;margin-bottom:20px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#fbbf24,#34d399);border-radius:4px;transition:width .5s;width:0}
+.instructions{text-align:center;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);padding:12px 20px;border-radius:12px;margin-bottom:15px;font-size:.95em}
+@media(max-width:600px){h1{font-size:1.3em}.card{padding:10px 14px;font-size:.85em}.drop-zone{min-width:100%}.game-area{flex-direction:column}}
+</style>
+</head>
+<body class="colors">
+<div class="container">
+  <h1>Hiện tượng Vật lí hay Hóa học?</h1>
+  <p class="subtitle">Kéo thả các hiện tượng vào đúng nhóm</p>
+
+  <div class="score-bar">
+    <div class="score-item">Đúng: <span id="correct-count">0</span></div>
+    <div class="score-item">Sai: <span id="wrong-count">0</span></div>
+    <div class="score-item">Còn lại: <span id="remaining">10</span></div>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+  <div class="instructions" id="instructions">Kéo từng thẻ bên dưới và thả vào nhóm <b>Vật lí</b> hoặc <b>Hóa học</b> phù hợp</div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <div class="card-pool" id="card-pool"></div>
+
+  <div class="game-area">
+    <div class="drop-zone vat-li" id="zone-vatli"
+         ondragover="allowDrop(event)" ondrop="handleDrop(event,'vatli')"
+         ondragenter="enterZone(event)" ondragleave="leaveZone(event)">
+      <h2>Hiện tượng VẬT LÍ</h2>
+      <div class="items" id="items-vatli"></div>
+    </div>
+    <div class="drop-zone hoa-hoc" id="zone-hoahoc"
+         ondragover="allowDrop(event)" ondrop="handleDrop(event,'hoahoc')"
+         ondragenter="enterZone(event)" ondragleave="leaveZone(event)">
+      <h2>Hiện tượng HÓA HỌC</h2>
+      <div class="items" id="items-hoahoc"></div>
+    </div>
+  </div>
+
+  <div class="result-box" id="result-box">
+    <h2 id="result-title"></h2>
+    <div class="stars" id="result-stars"></div>
+    <p id="result-text"></p>
+    <button class="btn btn-restart" onclick="restartGame()">Chơi lại</button>
+  </div>
+</div>
+
+<script>
+const phenomena = [
+  {text:"Đá viên tan thành nước", type:"vatli", explain:"Chỉ thay đổi trạng thái, không tạo chất mới"},
+  {text:"Sắt bị gỉ trong không khí ẩm", type:"hoahoc", explain:"Fe + O₂ + H₂O → Fe₂O₃·nH₂O (chất mới)"},
+  {text:"Đường hòa tan trong nước", type:"vatli", explain:"Đường vẫn là đường, chỉ phân tán trong nước"},
+  {text:"Đốt cháy giấy thành tro", type:"hoahoc", explain:"Cellulose + O₂ → CO₂ + H₂O + tro (chất mới)"},
+  {text:"Cồn bay hơi khi mở nắp", type:"vatli", explain:"Chỉ thay đổi trạng thái từ lỏng sang khí"},
+  {text:"Sữa để lâu bị chua", type:"hoahoc", explain:"Vi khuẩn chuyển hóa lactose → axit lactic (chất mới)"},
+  {text:"Dây tóc bóng đèn phát sáng", type:"vatli", explain:"Chuyển điện năng thành quang năng, không tạo chất mới"},
+  {text:"Giấm + baking soda sủi bọt", type:"hoahoc", explain:"CH₃COOH + NaHCO₃ → CO₂↑ + H₂O + muối"},
+  {text:"Muối ăn nghiền nhỏ thành bột", type:"vatli", explain:"Chỉ thay đổi kích thước, NaCl vẫn là NaCl"},
+  {text:"Nấu chín trứng", type:"hoahoc", explain:"Protein bị biến tính không thuận nghịch (thay đổi cấu trúc)"}
+];
+
+let correctCount=0, wrongCount=0, remaining=10, currentData=[];
+
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+
+function startGame(){
+  correctCount=0;wrongCount=0;remaining=10;
+  document.getElementById('correct-count').textContent='0';
+  document.getElementById('wrong-count').textContent='0';
+  document.getElementById('remaining').textContent='10';
+  document.getElementById('progress').style.width='0%';
+  document.getElementById('result-box').style.display='none';
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('feedback').style.display='none';
+  document.getElementById('instructions').style.display='block';
+  document.getElementById('items-vatli').innerHTML='';
+  document.getElementById('items-hoahoc').innerHTML='';
+  currentData=shuffle([...phenomena]);
+  const pool=document.getElementById('card-pool');
+  pool.innerHTML='';
+  currentData.forEach((item,i)=>{
+    const card=document.createElement('div');
+    card.className='card';
+    card.draggable=true;
+    card.id='card-'+i;
+    card.dataset.type=item.type;
+    card.dataset.explain=item.explain;
+    card.textContent=item.text;
+    card.ondragstart=function(e){e.dataTransfer.setData('text/plain',this.id);this.style.opacity='.5'};
+    card.ondragend=function(){this.style.opacity='1'};
+    card.addEventListener('touchstart',handleTouchStart,{passive:false});
+    card.addEventListener('touchmove',handleTouchMove,{passive:false});
+    card.addEventListener('touchend',handleTouchEnd);
+    pool.appendChild(card);
+  });
+}
+
+let draggedEl=null,touchOffsetX=0,touchOffsetY=0,ghostEl=null;
+function handleTouchStart(e){
+  e.preventDefault();
+  if(this.classList.contains('placed'))return;
+  draggedEl=this;
+  const t=e.touches[0];
+  const r=this.getBoundingClientRect();
+  touchOffsetX=t.clientX-r.left;touchOffsetY=t.clientY-r.top;
+  ghostEl=this.cloneNode(true);
+  ghostEl.style.position='fixed';ghostEl.style.zIndex='9999';ghostEl.style.pointerEvents='none';
+  ghostEl.style.width=r.width+'px';ghostEl.style.opacity='.8';
+  ghostEl.style.left=(t.clientX-touchOffsetX)+'px';ghostEl.style.top=(t.clientY-touchOffsetY)+'px';
+  document.body.appendChild(ghostEl);
+  this.style.opacity='.3';
+}
+function handleTouchMove(e){
+  e.preventDefault();
+  if(!ghostEl)return;
+  const t=e.touches[0];
+  ghostEl.style.left=(t.clientX-touchOffsetX)+'px';ghostEl.style.top=(t.clientY-touchOffsetY)+'px';
+  document.querySelectorAll('.drop-zone').forEach(z=>z.classList.remove('drag-over'));
+  const el=document.elementFromPoint(t.clientX,t.clientY);
+  if(el){const zone=el.closest('.drop-zone');if(zone)zone.classList.add('drag-over')}
+}
+function handleTouchEnd(e){
+  if(!draggedEl||!ghostEl)return;
+  const t=e.changedTouches[0];
+  const el=document.elementFromPoint(t.clientX,t.clientY);
+  document.querySelectorAll('.drop-zone').forEach(z=>z.classList.remove('drag-over'));
+  if(el){
+    const zone=el.closest('.drop-zone');
+    if(zone){
+      const zoneType=zone.id==='zone-vatli'?'vatli':'hoahoc';
+      processAnswer(draggedEl,zoneType);
+    }
+  }
+  if(ghostEl&&ghostEl.parentNode)ghostEl.parentNode.removeChild(ghostEl);
+  draggedEl.style.opacity='1';draggedEl=null;ghostEl=null;
+}
+
+function allowDrop(e){e.preventDefault()}
+function enterZone(e){e.preventDefault();e.currentTarget.classList.add('drag-over')}
+function leaveZone(e){e.currentTarget.classList.remove('drag-over')}
+
+function handleDrop(e,zoneType){
+  e.preventDefault();e.currentTarget.classList.remove('drag-over');
+  const id=e.dataTransfer.getData('text/plain');
+  const card=document.getElementById(id);
+  if(!card||card.classList.contains('placed'))return;
+  processAnswer(card,zoneType);
+}
+
+function processAnswer(card,zoneType){
+  if(card.classList.contains('placed'))return;
+  const isCorrect=card.dataset.type===zoneType;
+  const fb=document.getElementById('feedback');
+  const targetItems=document.getElementById('items-'+zoneType);
+
+  if(isCorrect){
+    correctCount++;
+    card.classList.add('correct','placed');
+    card.draggable=false;
+    card.innerHTML=card.textContent+'<div class="explanation">'+card.dataset.explain+'</div>';
+    targetItems.appendChild(card);
+    fb.textContent='Đúng rồi! '+card.dataset.explain;
+    fb.className='feedback show correct-fb';
+  } else {
+    wrongCount++;
+    card.classList.add('wrong');
+    setTimeout(()=>card.classList.remove('wrong'),500);
+    fb.textContent='Sai rồi! Thử lại nhé.';
+    fb.className='feedback show wrong-fb';
+  }
+
+  remaining=10-correctCount;
+  document.getElementById('correct-count').textContent=correctCount;
+  document.getElementById('wrong-count').textContent=wrongCount;
+  document.getElementById('remaining').textContent=remaining;
+  document.getElementById('progress').style.width=(correctCount*10)+'%';
+
+  if(correctCount===10){
+    setTimeout(showResult,800);
+  }
+  setTimeout(()=>{fb.style.display='none'},2000);
+}
+
+function showResult(){
+  document.getElementById('instructions').style.display='none';
+  const box=document.getElementById('result-box');
+  box.style.display='block';
+  const pct=Math.round((10/(10+wrongCount))*100);
+  let stars,title,text;
+  if(wrongCount===0){stars='⭐⭐⭐⭐⭐';title='Xuất sắc!';text='Hoàn hảo! Em không mắc lỗi nào!'}
+  else if(wrongCount<=2){stars='⭐⭐⭐⭐';title='Giỏi lắm!';text='Em phân biệt rất tốt hiện tượng vật lí và hóa học!'}
+  else if(wrongCount<=5){stars='⭐⭐⭐';title='Khá tốt!';text='Em cần ôn lại một số khái niệm nhé.'}
+  else{stars='⭐⭐';title='Cố gắng thêm!';text='Hãy đọc lại bài và thử lại nhé!'}
+  document.getElementById('result-title').textContent=title;
+  document.getElementById('result-stars').textContent=stars;
+  document.getElementById('result-text').textContent=text+' (Độ chính xác: '+pct+'%)';
+}
+
+function restartGame(){startGame()}
+startGame();
+</script>
+</body>
+</html>
